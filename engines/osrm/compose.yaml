@@ -1,0 +1,58 @@
+# osrm-native が比較で使う計測サーバ。osrm-car などの HTTP サーバは --profile http のときだけ起動する。
+# 手段ごとに前計算が要るので、車・徒歩でサーバを分ける。5000 番は macOS の AirPlay が使うので 5010〜
+services:
+  osrm-native:
+    # OSRM を Node から直接呼ぶ計測サーバ（:9001）。初回だけ前計算（CH）して var/native に保存する
+    build: ./native
+    restart: unless-stopped
+    ports:
+      - "9001:9000"
+    volumes:
+      - ../osm/Tokyo.osm.pbf:/osm/Tokyo.osm.pbf:ro
+      - ./var/native:/data
+
+  osrm-car:
+    profiles: ["http"]
+    # OSRM（MLD）。初回だけ前計算して var/car に保存し、2回目からはすぐ起動する
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    restart: unless-stopped
+    ports:
+      - "5010:5000"
+    volumes:
+      - ../osm/Tokyo.osm.pbf:/osm/Tokyo.osm.pbf:ro
+      - ./var/car:/data
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /data/tokyo.osrm.mldgr ]; then
+          cp /osm/Tokyo.osm.pbf /data/tokyo.osm.pbf
+          osrm-extract -p /opt/car.lua /data/tokyo.osm.pbf
+          osrm-partition /data/tokyo.osrm
+          osrm-customize /data/tokyo.osrm
+          rm /data/tokyo.osm.pbf
+        fi
+        exec osrm-routed --algorithm mld --max-table-size 10000 /data/tokyo.osrm
+
+  osrm-foot:
+    profiles: ["http"]
+    # OSRM（MLD）。初回だけ前計算して var/foot に保存し、2回目からはすぐ起動する
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    restart: unless-stopped
+    ports:
+      - "5012:5000"
+    volumes:
+      - ../osm/Tokyo.osm.pbf:/osm/Tokyo.osm.pbf:ro
+      - ./var/foot:/data
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /data/tokyo.osrm.mldgr ]; then
+          cp /osm/Tokyo.osm.pbf /data/tokyo.osm.pbf
+          osrm-extract -p /opt/foot.lua /data/tokyo.osm.pbf
+          osrm-partition /data/tokyo.osrm
+          osrm-customize /data/tokyo.osrm
+          rm /data/tokyo.osm.pbf
+        fi
+        exec osrm-routed --algorithm mld --max-table-size 10000 /data/tokyo.osrm

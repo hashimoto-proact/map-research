@@ -1,0 +1,44 @@
+# graphhopper-native が比較で使う計測サーバ（:9003）。HTTP サーバ版（graphhopper）は --profile http のときだけ起動する。
+# 2つは同じ var/graph-cache を使うので、同時には動かさない
+services:
+  graphhopper-native:
+    # HTTP 版の jar（中に本体のライブラリも入っている）を使い、native/Bench.java を直接実行する
+    image: eclipse-temurin:21-jdk
+    restart: unless-stopped
+    ports:
+      - "9003:9000"
+    volumes:
+      - ../osm/Tokyo.osm.pbf:/osm/Tokyo.osm.pbf:ro
+      - ./var:/data
+      - ./config.yml:/config.yml:ro
+      - ./native:/bench:ro
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx2g
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        jar=/data/graphhopper-web-11.1.jar
+        [ -f $$jar ] || curl -fsSL -o $$jar https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar
+        cd /data && exec java -cp $$jar /bench/Bench.java
+
+  graphhopper:
+    profiles: ["http"]
+    # GraphHopper 11.1 の公式 jar を初回だけ取得する。前計算は初回起動時に var/graph-cache へ
+    image: eclipse-temurin:21-jre
+    restart: unless-stopped
+    ports:
+      - "8989:8989"
+    volumes:
+      - ../osm/Tokyo.osm.pbf:/osm/Tokyo.osm.pbf:ro
+      - ./var:/data
+      - ./config.yml:/config.yml:ro
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx2g
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        jar=/data/graphhopper-web-11.1.jar
+        [ -f $$jar ] || curl -fsSL -o $$jar https://github.com/graphhopper/graphhopper/releases/download/11.1/graphhopper-web-11.1.jar
+        cd /data && exec java -jar $$jar server /config.yml

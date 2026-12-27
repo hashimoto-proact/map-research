@@ -1,0 +1,40 @@
+# GraphHopper 11.1。Valhalla と同じ東京の OSM で、車・徒歩を CH と LM の両方で前計算する（方式の比較用）
+# bike は取り込み済みのグラフに入っているので残す。外すと取り込み直しになる。計測には使わない
+graphhopper:
+  datareader.file: /osm/Tokyo.osm.pbf
+  graph.location: /data/graph-cache
+  profiles:
+    - name: car
+      custom_model_files: [car.json]
+    - name: bike
+      custom_model_files: [bike.json]
+    - name: foot
+      custom_model_files: [foot.json]
+  profiles_ch:
+    - profile: car
+    - profile: bike
+    - profile: foot
+  profiles_lm:
+    - profile: car
+    - profile: foot
+  graph.encoded_values: car_access, car_average_speed, road_access, bike_priority, bike_access, roundabout, bike_average_speed, bike_road_access, foot_access, foot_priority, foot_average_speed, foot_road_access, hike_rating, mtb_rating, average_slope, country, road_class
+  prepare.min_network_size: 200
+  # 自転車・徒歩も使うので、道の種類は除外しない
+  import.osm.ignored_highways: ""
+  routing.snap_preventions_default: tunnel, bridge, ferry
+  routing.non_ch.max_waypoint_distance: 1000000
+  graph.dataaccess.default_type: MMAP # Docker のメモリが少ないので、グラフはファイルに置く
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 0.0.0.0
+logging:
+  appenders:
+    - type: console

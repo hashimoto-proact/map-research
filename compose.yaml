@@ -1,0 +1,6 @@
+# 3つの経路エンジンをまとめて起動する。エンジンごとの設定は engines/*/compose.yaml
+# 地図データ: © OpenStreetMap contributors (ODbL)。engines/osm/Tokyo.osm.pbf（BBBike の東京の切り出し）を3つで共有する
+include:
+  - engines/valhalla/compose.yaml
+  - engines/osrm/compose.yaml
+  - engines/graphhopper/compose.yaml
