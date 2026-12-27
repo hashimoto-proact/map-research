@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OSM の地図データ（大きい。compose の初回起動か BBBike から取得）
+*.osm.pbf
