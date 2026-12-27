@@ -1,0 +1,8 @@
+{
+  "name": "osrm-native-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@project-osrm/osrm": "26.10.0"
+  }
+}

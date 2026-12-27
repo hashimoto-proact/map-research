@@ -1,0 +1,31 @@
+# valhalla-native が比較で使う計測サーバ（:9002）。HTTP サーバ版（valhalla）は --profile http のときだけ起動する。
+# 前計算（var/ のタイル）は HTTP サーバ版が初回に作る。native はそれを読むだけ
+services:
+  valhalla-native:
+    # 同じイメージに入っている Python 版（pyvalhalla）から直接呼ぶ
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    restart: unless-stopped
+    ports:
+      - "9002:9000"
+    volumes:
+      - ./var:/custom_files:ro
+      - ./native:/bench:ro
+    entrypoint: ["python3", "/bench/bench.py"]
+
+  valhalla:
+    profiles: ["http"]
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./var:/custom_files
+      - ../osm/Tokyo.osm.pbf:/custom_files/Tokyo.osm.pbf:ro
+    environment:
+      # 地図データがないときだけ取得する（© OpenStreetMap contributors, ODbL）
+      - tile_urls=https://download.bbbike.org/osm/bbbike/Tokyo/Tokyo.osm.pbf
+      - use_tiles_ignore_pbf=True
+      - build_admins=False
+      - build_time_zones=False
+      - build_elevation=False
+      - serve_tiles=True
