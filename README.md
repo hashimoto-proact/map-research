@@ -8,6 +8,7 @@
 frontend/                画面（React 19 + Vite + TanStack Query + Astryx）。地図（#/）とエンジンの比較（#/bench）
 backend/                 Go の API
   cmd/bench              エンジン比較の API（:8080）。3つの計測サーバに同じ条件を配って結果を並べる
+  cmd/census             地図に重ねる渋滞の傾向（道路交通センサスの区間と旅行速度）を取ってくる
 engines/                 経路エンジン（Docker）。事前計算したデータは各 var/ に置く（git に入れない）
   osm/Tokyo.osm.pbf      3つで共有する東京の地図データ
   osrm/native/           OSRM を Node から直接呼ぶ計測サーバ :9001（BSD-2）。事前計算は CH・MLD
@@ -34,6 +35,12 @@ cd backend && go run ./cmd/bench   # :8080
 cd frontend && npm install && npm run dev   # http://localhost:3001（地図とエンジンの比較）
 ```
 
+地図には渋滞のデータを1つ選んで重ねられる（道路交通センサス・国土交通省の交通量API・TomTom Traffic Flow）。交通量APIは開発サーバの proxy（/jartic）を通して呼ぶ。TomTom は開発者アカウント（無料枠）のキーを frontend/.env.local に `VITE_TOMTOM_KEY=キー` と書く（git に入れない）。センサスを使うときは、先に区間を取ってくる（frontend/public/census/ に書く。git に入れない）。
+
+```bash
+cd backend && go run ./cmd/census
+```
+
 ```bash
 cd backend && go test ./...
 ```
@@ -47,3 +54,5 @@ Valhalla は道路ごとの速さ（時間帯別の統計とリアルタイム�
 ## 出典
 
 地図データ © OpenStreetMap contributors（ODbL）。画面の地図の見た目は OpenFreeMap（© OpenMapTiles）のベクトルタイル。地名の検索は Photon（komoot）の公開サーバを使う。どちらも本番では自前で立てる。
+
+渋滞の傾向は、国土交通省「令和3年度 全国道路・街路交通情勢調査（一般交通量調査）」の WEB マップ（可視化ツール）のデータを加工して作成。2021年秋の平日の平均の旅行速度で、今の渋滞ではない。交通量は「交通量API（国土交通省）機能による交通量（参考値）」を加工して作成（このサービスは、交通量 API 機能を使用していますが、サービスの内容は国土交通省によって保証されたものではありません）。TomTom の渋滞タイルは © TomTom。
