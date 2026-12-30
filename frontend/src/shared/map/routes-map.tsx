@@ -21,6 +21,8 @@ const METHOD_SHADES: Record<string, string[]> = {
   GraphHopper: ["#15803d", "#86efac"],
 }
 export const WEIGHT = 5
+// 経路の線より下に描く層（渋滞の色分けなど）を置く場所。経路の線は overlayPane（z-index 400）に描く
+export const UNDER_PANE = "under"
 export const DASH_WEIGHT = 3
 // 長さ 1 の線に丸い端を付けて、丸い点にする
 const DASH = "1 10"
@@ -55,7 +57,7 @@ export function linesOf(results: Stats[]): Line[] {
 }
 
 // 各点を、前後の点を結ぶ向きと直角に px だけずらす。ズームが変わるたびに計算し直す
-function offsetShape(m: L.Map, shape: [number, number][], px: number): L.LatLng[] {
+export function offsetShape(m: L.Map, shape: [number, number][], px: number): L.LatLng[] {
   if (px === 0) return shape.map((p) => L.latLng(p))
   const pts = shape.map((p) => m.latLngToLayerPoint(p))
   return pts.map((p, i) => {
@@ -87,6 +89,8 @@ type Props = {
   onMove?: (i: number, p: LatLon) => void
   height?: string
   hasLegend?: boolean
+  // 経路の下に重ねる層。UNDER_PANE に描くように作っておく
+  overlay?: L.Layer | null
 }
 
 export function RoutesMap({
@@ -96,6 +100,7 @@ export function RoutesMap({
   onMove,
   height = "22rem",
   hasLegend = true,
+  overlay,
 }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map>(null)
@@ -109,6 +114,7 @@ export function RoutesMap({
     if (!el.current) return
     const m = L.map(el.current).setView([35.68, 139.76], 12)
     addBaseLayer(m)
+    m.createPane(UNDER_PANE).style.zIndex = "350"
     map.current = m
     layer.current = L.layerGroup().addTo(m)
     pins.current = L.layerGroup().addTo(m)
@@ -136,6 +142,15 @@ export function RoutesMap({
         .addTo(g)
     })
   }, [points, onMove])
+
+  useEffect(() => {
+    const m = map.current
+    if (!m || !overlay) return
+    overlay.addTo(m)
+    return () => {
+      overlay.remove()
+    }
+  }, [overlay])
 
   useEffect(() => {
     const m = map.current

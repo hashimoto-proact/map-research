@@ -12,6 +12,7 @@ import { useState } from "react"
 import { type BenchMode, type LatLon, runBench, type Stats } from "../../shared/api/bench"
 import { type Place, searchPlaces } from "../../shared/api/geocode"
 import { LineSwatch, linesOf, RoutesMap } from "../../shared/map/routes-map"
+import { useTrafficOverlay } from "./traffic-overlay"
 
 const placeSource = { search: searchPlaces, bootstrap: () => [] }
 const picked = (p: LatLon): Place => ({
@@ -26,6 +27,7 @@ export function MapPage({ height }: { height: string }) {
   const [from, setFrom] = useState<Place | null>(null)
   const [to, setTo] = useState<Place | null>(null)
   const [mode, setMode] = useState<BenchMode>("car")
+  const traffic = useTrafficOverlay()
 
   // 6つの方式すべてに同じ経路を1回ずつ問い合わせる
   const route = useQuery({
@@ -148,6 +150,7 @@ export function MapPage({ height }: { height: string }) {
                 ]}
               />
             )}
+            {traffic.controls}
             <Text type="supporting">
               地図データ © OpenStreetMap contributors。地名の検索は Photon（komoot）を使っています。
             </Text>
@@ -163,6 +166,7 @@ export function MapPage({ height }: { height: string }) {
             onMove={move}
             height={height}
             hasLegend={false}
+            overlay={traffic.layer}
           />
         </LayoutContent>
       }
